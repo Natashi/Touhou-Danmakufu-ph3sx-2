@@ -251,7 +251,7 @@ bool DirectGraphics::Initialize(HWND hWnd, const DirectGraphicsConfig& config) {
 	pDevice_->GetRenderTarget(0, &pBackSurf_);
 	pDevice_->GetDepthStencilSurface(&pZBuffer_);
 
-	bufferManager_ = new VertexBufferManager();
+	bufferManager_.reset(new VertexBufferManager());
 	bufferManager_->Initialize(this);
 
 	thisBase_ = this;
@@ -267,6 +267,8 @@ bool DirectGraphics::Initialize(HWND hWnd, const DirectGraphicsConfig& config) {
 	return true;
 }
 void DirectGraphics::Release() {
+	bufferManager_->Release();
+
 	DirectGraphicsBase::Release();
 }
 
