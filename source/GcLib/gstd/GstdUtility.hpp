@@ -325,29 +325,26 @@ namespace gstd {
 	constexpr double GM_1_PHI = 1 / GM_PHI;					// The other golden ratio
 	class Math {
 	public:
-		template<size_t S> using DVec = std::array<double, S>;
-		//using DVec2 = DVec<2>;
-		//using DVec3 = DVec<3>;
-
-		class DVec2 : public DVec<2> {
+		template<typename T, size_t S>
+		class Vec : public std::array<T, S> {
 		public:
-			double x() const { return this->at(0); }
-			double y() const { return this->at(1); }
+			T x() const requires (S >= 1) { return this->at(0); }
+			T& x() requires (S >= 1) { return this->at(0); }
+			
+			T y() const requires (S >= 2) { return this->at(1); }
+			T& y() requires (S >= 2) { return this->at(1); }
 
-			double& x() { return this->at(0); }
-			double& y() { return this->at(1); }
+			T z() const requires (S >= 3) { return this->at(2); }
+			T& z() requires (S >= 3) { return this->at(2); }
+
+			T w() const requires (S >= 4) { return this->at(3); }
+			T& w() requires (S >= 4) { return this->at(3); }
 		};
+		
+		template<size_t S> using DVec = Vec<double, S>;
 
-		class DVec3 : public DVec<3> {
-		public:
-			double x() const { return this->at(0); }
-			double y() const { return this->at(1); }
-			double z() const { return this->at(2); }
-
-			double& x() { return this->at(0); }
-			double& y() { return this->at(1); }
-			double& z() { return this->at(2); }
-		};
+		using DVec2 = DVec<2>;
+		using DVec3 = DVec<3>;
 	public:
 		static void InitializeFPU() {
 			_asm { 
