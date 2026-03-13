@@ -80,15 +80,76 @@ namespace gstd {
 		std::map<std::string, script_block*> events;
 	};
 
+	class script_machine;
+	template<typename T, size_t Chunk = 1024>
+	class EnvironmentAllocator : NonCopyable, NonMovable {
+	public:
+		using pointer = T*;
+	private:
+		// hack to allocate uninitialized memory for T
+		// (`environment` doesn't have a default ctor)
+		struct alignas(alignof(T)) UninitT {
+			std::byte data[sizeof(T)];
+		};
+		
+		std::vector<unique_ptr<UninitT[]>> chunks_;
+		std::vector<pointer> freeEnvironments_;
+		
+		uint64_t totalAllocated_{};
+		uint64_t totalObtained{};
+		uint64_t totalReturned{};
+
+		void AllocateChunk() {
+			auto chunk = std::make_unique_for_overwrite<UninitT[]>(Chunk);
+
+			// add in reverse order for pop_back to work sequentially
+			for (size_t i = Chunk; i > 0; --i) {
+				freeEnvironments_.push_back(reinterpret_cast<pointer>(&chunk[i - 1]));
+			}
+
+			chunks_.push_back(std::move(chunk));
+			
+			totalAllocated_ += Chunk;
+		}
+	public:
+		~EnvironmentAllocator() {
+			assert(freeEnvironments_.size() == totalAllocated_ 
+				&& "EnvironmentAllocator destroyed with outstanding allocations!");
+
+			chunks_.clear();
+		}
+
+		_NODISCARD pointer Allocate() {
+			if (freeEnvironments_.empty()) {
+				AllocateChunk();
+			}
+
+			auto ptr = freeEnvironments_.back();
+			freeEnvironments_.pop_back();
+			
+			++totalObtained;
+
+			return ptr;
+		}
+		void Deallocate(pointer p) noexcept {
+			if (p != nullptr) {
+				freeEnvironments_.push_back(p);
+				
+				++totalReturned;
+			}
+		}
+	};
+
 	class script_machine {
 	public:
+		class environment;
+		using env_ptr = shared_ptr<environment>;
+
 		class environment {
 			friend script_machine;
-		private:
-			size_t _index;
 		public:
 			script_machine* machine;
-			sptr<environment> parent;
+			env_ptr parent;
 
 			script_block* sub;
 			int ip;
@@ -100,31 +161,9 @@ namespace gstd {
 			int waitCount;
 		public:
 			environment(script_machine* machine);
-			environment(const environment& base_from, sptr<environment> parent, script_block* sub);
+			environment(script_machine* machine, env_ptr parent, script_block* sub);
 
 			//environment& operator=(const environment& other) = delete;
-		};
-
-		using env_ptr = sptr<environment>;
-
-	private:
-		class env_allocator {
-		private:
-			script_machine* machine;
-
-			std::vector<environment> environments;
-			std::list<size_t> free_environments;
-		private:
-			void _alloc_more(size_t n);
-		public:
-			using value_type = environment;
-			using pointer = value_type*;
-
-			env_allocator(script_machine* machine);
-			~env_allocator();
-
-			_NODISCARD value_type* allocate(size_t n);
-			void deallocate(value_type* p, size_t n) noexcept;
 		};
 	public:
 		void* data;		// Pointer to client script class
@@ -135,19 +174,15 @@ namespace gstd {
 		std::wstring error_message;
 		int error_line;
 
-		bool bTerminate;
-		bool finished;
-		bool stopped;
-		bool resuming;
+		//! IMPORTANT: don't move this declaration (destructor must be called last)
+		EnvironmentAllocator<environment> allocator_;
 
 		std::list<env_ptr> list_parent_environment;
 
 		std::list<env_ptr> threads;
 		std::list<env_ptr>::iterator current_thread_index;
-
-		env_allocator allocator;
 	private:
-		_NODISCARD env_ptr get_new_environment();
+		_NODISCARD env_ptr get_new_environment(const env_ptr& parent, script_block* sub);
 	public:
 		script_machine(script_engine* the_engine);
 		virtual ~script_machine();

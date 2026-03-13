@@ -98,91 +98,52 @@ script_block* script_engine::new_block(int level, block_kind kind) {
 //****************************************************************************
 //script_machine::environment
 //****************************************************************************
-script_machine::env_allocator::env_allocator(script_machine* machine) : machine(machine) {
-	_alloc_more(1024);
-}
-script_machine::env_allocator::~env_allocator() {
-	// Must release all owned environment before destroying the allocator
-	environments.clear();
-}
-
-void script_machine::env_allocator::_alloc_more(size_t n) {
-	constexpr size_t MAX_N = std::numeric_limits<size_t>::max() / sizeof(value_type);
-
-	size_t before_size = environments.size();
-
-	if (before_size + n > MAX_N)
-		throw std::bad_array_new_length();
-
-	for (size_t i = 0; i < n; ++i) {
-		size_t index = before_size + i;
-
-		environment env(machine);
-		env._index = index;
-
-		environments.push_back(std::move(env));
-		free_environments.push_back(index);
-	}
-}
-
-script_machine::env_allocator::value_type* 
-script_machine::env_allocator::allocate(size_t n) {
-	if (free_environments.size() == 0) {
-		_alloc_more(1024);
-	}
-
-	size_t free_index = free_environments.front();
-	free_environments.pop_front();
-
-	return &environments[free_index];
-}
-void script_machine::env_allocator::deallocate(value_type* p, size_t n) noexcept {
-	for (size_t i = 0; i < n; ++i) {
-		value_type& env = p[i];
-
-		env.variables.clear();
-		env.stack.clear();
-
-		free_environments.push_back(env._index);
-	}
-}
-
-//****************************************************************************
-//script_machine::environment
-//****************************************************************************
 script_machine::environment::environment(script_machine* machine) : 
-	machine(machine), _index(-1),
-	parent(parent),
-	sub(sub), ip(0),
+	machine(machine),
+	parent(nullptr),
+	sub(nullptr), ip(0),
 	hasResult(false), waitCount(0) {}
 
-script_machine::environment::environment(const environment& base_from, sptr<environment> parent, script_block* sub) :
-	environment(base_from.machine)
-{
-	_index = base_from._index;
-	this->parent = parent;
-	this->sub = sub;
-}
+script_machine::environment::environment(script_machine* machine, sptr<environment> parent, script_block* sub) :
+	machine(machine),
+	parent(parent), sub(sub), ip(0),
+	hasResult(false), waitCount(0) {}
 
 //****************************************************************************
 //script_machine
 //****************************************************************************
-script_machine::script_machine(script_engine* engine) : engine(engine), allocator(this) {
+script_machine::script_machine(script_engine* engine) : engine(engine) {
 	reset();
 }
 script_machine::~script_machine() {
 	reset();
+	// TODO: might be unsafe if there are still alive environments not returned to the pool, how to fix?
 }
 
-script_machine::env_ptr script_machine::get_new_environment() {
-	shared_ptr<environment> res;
-	environment* pEnv = allocator.allocate(1);
+#pragma push_macro("new")
+#undef new
+script_machine::env_ptr script_machine::get_new_environment(
+	const env_ptr& parent, script_block* sub
+) {
+	environment* pEnv = allocator_.Allocate();
 
-	res.reset(pEnv, [this](environment* ptr) { 
-		allocator.deallocate(ptr, 1);
+	try {
+		new (pEnv) environment(this, parent, sub);
+	}
+	catch (...) {
+		allocator_.Deallocate(pEnv);
+		throw;
+	}
+
+	env_ptr res;
+	res.reset(pEnv, [this](environment* ptr) {
+		ptr->~environment();
+		allocator_.Deallocate(ptr);
 	});
+
 	return res;
 }
+#pragma pop_macro("new")
 
 bool script_machine::has_event(const std::string& event_name, std::map<std::string, script_block*>::iterator& res) {
 	res = engine->events.find(event_name);
@@ -215,8 +176,7 @@ void script_machine::run() {
 	if (threads.size() == 0) {
 		error_line = -1;
 
-		env_ptr mainEnv = get_new_environment();
-		*mainEnv = environment(*mainEnv, nullptr, engine->main_block);
+		env_ptr mainEnv = get_new_environment(nullptr, engine->main_block);
 
 		threads.push_back(mainEnv);
 
@@ -260,8 +220,7 @@ void script_machine::interrupt(script_block* sub) {
 	{
 		env_ptr env_first = *current_thread_index;
 
-		env_ptr new_env = get_new_environment();
-		*new_env = environment(*new_env, env_first, sub);
+		env_ptr new_env = get_new_environment(env_first, sub);
 
 		*current_thread_index = new_env;
 
@@ -278,8 +237,7 @@ void script_machine::interrupt(script_block* sub) {
 	current_thread_index = prev_thread;
 }
 script_machine::env_ptr script_machine::add_thread(script_block* sub) {
-	env_ptr e = get_new_environment();
-	*e = environment(*e, *current_thread_index, sub);
+	env_ptr e = get_new_environment(*current_thread_index, sub);
 
 	threads.insert(++current_thread_index, e);
 	--current_thread_index;
@@ -287,8 +245,7 @@ script_machine::env_ptr script_machine::add_thread(script_block* sub) {
 	return MOVE(e);
 }
 script_machine::env_ptr script_machine::add_child_block(script_block* sub) {
-	env_ptr e = get_new_environment();
-	*e = environment(*e, *current_thread_index, sub);
+	env_ptr e = get_new_environment(*current_thread_index, sub);
 
 	return *current_thread_index = MOVE(e);
 }
