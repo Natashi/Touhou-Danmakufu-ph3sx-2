@@ -323,6 +323,7 @@ void ImGuiBaseWindow::_Update() {
 
 bool ImGuiBaseWindow::Loop() {
 	if (!bRun_) return false;
+	if (!IsWindowVisible()) return bRun_;
 
 	MSG msg;
 	while (::PeekMessageW(&msg, 0, 0, 0, PM_REMOVE)) {
