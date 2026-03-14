@@ -800,19 +800,19 @@ void DirectGraphics::ResetViewPort() {
 
 double DirectGraphics::GetScreenWidthRatio() {
 	RECT rect;
-	::GetWindowRect(hAttachedWindow_, &rect);
+	::GetClientRect(hAttachedWindow_, &rect);
 
 	double widthWindow = rect.right - rect.left;
-	double widthView = GetRenderScreenWidth();
+	double widthView = GetScreenWidth();
 
 	return widthWindow / widthView;
 }
 double DirectGraphics::GetScreenHeightRatio() {
 	RECT rect;
-	::GetWindowRect(hAttachedWindow_, &rect);
+	::GetClientRect(hAttachedWindow_, &rect);
 
 	double heightWindow = rect.bottom - rect.top;
-	double heightView = GetRenderScreenHeight();
+	double heightView = GetScreenHeight();
 
 	return heightWindow / heightView;
 }
