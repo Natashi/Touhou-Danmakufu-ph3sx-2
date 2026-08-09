@@ -160,50 +160,34 @@ void script_machine::reset() {
 	error_message = L"";
 	error_line = -1;
 
-	bTerminate = false;
-
-	finished = false;
-	stopped = false;
-	resuming = false;
+	state = MachineState::Running;
 
 	list_parent_environment.clear();
 	threads.clear();
 	current_thread_index = {};
 }
 void script_machine::run() {
-	if (bTerminate) return;
+	if (state != MachineState::Running)
+		return;
 
 	if (threads.size() == 0) {
 		error_line = -1;
 
 		env_ptr mainEnv = get_new_environment(nullptr, engine->main_block);
-
 		threads.push_back(mainEnv);
 
 		current_thread_index = threads.begin();
 
-		finished = false;
-		stopped = false;
-		resuming = false;
-
 		run_code();
 	}
-}
-void script_machine::resume() {
-	if (bTerminate) return;
-
-	stopped = false;
-	finished = false;
-	resuming = true;
-
-	run_code();
 }
 
 void script_machine::call(const std::string& event_name) {
 	call(engine->events.find(event_name));
 }
 void script_machine::call(std::map<std::string, script_block*>::iterator event_itr) {
-	if (bTerminate) return;
+	if (state == MachineState::Terminated)
+		return;
 
 	if (event_itr != engine->events.end()) {
 		run();
@@ -224,13 +208,11 @@ void script_machine::interrupt(script_block* sub) {
 
 		*current_thread_index = new_env;
 
-		finished = false;
+		state = MachineState::Running;
 
 		list_parent_environment.push_back(new_env->parent->parent);
 		run_code();
 		list_parent_environment.pop_back();
-
-		finished = false;
 	}
 
 	// Resume previous thread
@@ -256,7 +238,7 @@ void script_machine::run_code() {
 		return;
 	}
 	try {
-		while (!finished && !bTerminate) {
+		while (state == MachineState::Running) {
 			env_ptr current = *current_thread_index;
 
 			if (current->waitCount > 0) {
@@ -269,15 +251,20 @@ void script_machine::run_code() {
 				env_ptr parent = current->parent;
 
 				bool bFinish = false;
-				if (parent == nullptr)	// Top-level env node
+				if (parent == nullptr) {
+					// Top-level env node
 					bFinish = true;
-				else if (list_parent_environment.size() > 1 && parent->parent != nullptr) {
-					if (parent->parent == list_parent_environment.back())
-						bFinish = true;
+				}
+				else if (
+					list_parent_environment.size() > 1
+					&& parent->parent != nullptr
+					&& parent->parent == list_parent_environment.back()
+				) {
+					bFinish = true;
 				}
 
 				if (bFinish) {
-					finished = true;
+					state = MachineState::Finished;
 				}
 				else {
 					if (current->sub->kind == block_kind::bk_microthread) {
@@ -321,7 +308,8 @@ void script_machine::run_code() {
 				case command_kind::pc_var_format:
 				{
 					for (size_t i = c->arg0; i < c->arg0 + c->arg1; ++i) {
-						if (i >= variables.capacity()) break;
+						if (i >= variables.size())
+							break;
 						variables[i] = value();
 					}
 					break;
@@ -500,11 +488,11 @@ void script_machine::run_code() {
 
 						if (sub->func != BaseFunction::invoke) {
 							value ret = sub->func(this, c->arg1, argv);
-							if (stopped) {
+							
+							if (state != MachineState::Running) {
 								--(current->ip);
 							}
 							else {
-								resuming = false;
 								_ProcessReturn_BuiltinFunc(ret);
 							}
 						}
@@ -928,6 +916,9 @@ void script_machine::run_code() {
 					var->reset(script_type_manager::get_int_type(), (int64_t)len);
 					break;
 				}
+				default:
+					// noop
+					break;
 				}
 			}
 

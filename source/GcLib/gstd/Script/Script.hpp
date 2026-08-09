@@ -139,7 +139,7 @@ namespace gstd {
 			}
 		}
 	};
-
+	
 	class script_machine {
 	public:
 		class environment;
@@ -166,6 +166,14 @@ namespace gstd {
 			//environment& operator=(const environment& other) = delete;
 		};
 	public:
+		enum class MachineState {
+			Running,
+			Stopped,
+			Finished,
+			Error,
+			Terminated,
+		};
+	public:
 		void* data;		// Pointer to client script class
 
 		script_engine* engine;
@@ -173,6 +181,8 @@ namespace gstd {
 		bool error;
 		std::wstring error_message;
 		int error_line;
+
+		MachineState state;
 
 		//! IMPORTANT: don't move this declaration (destructor must be called last)
 		EnvironmentAllocator<environment> allocator_;
@@ -197,32 +207,28 @@ namespace gstd {
 		void call(const std::string& event_name);
 		void call(std::map<std::string, script_block*>::iterator event_itr);
 
-		void resume();
-		void stop() {
-			finished = true;
-			stopped = true;
-		}
+		MachineState get_state() const { return state; }
 
-		bool get_stopped() { return stopped; }
-		bool get_resuming() { return resuming; }
-
-		bool get_error() { return error; }
-		std::wstring& get_error_message() { return error_message; }
-		int get_error_line() { return error_line; }
+		bool get_error() const { return error; }
+		const std::wstring& get_error_message() const { return error_message; }
+		int get_error_line() const { return error_line; }
 
 		void raise_error(const std::wstring& message) {
 			error = true;
 			error_message = message;
-			finished = true;
+			
+			state = MachineState::Error;
 		}
 		void raise_error(const std::string& message) {
 			error = true;
 			error_message = StringUtility::ConvertMultiToWide(message);
-			finished = true;
+			
+			state = MachineState::Error;
 		}
 		void terminate(const std::wstring& message) {
-			bTerminate = true;
 			raise_error(message);
+			
+			state = MachineState::Terminated;
 		}
 
 		script_engine* get_engine() { return engine; }
@@ -231,7 +237,7 @@ namespace gstd {
 		int get_current_line();
 		int get_current_thread_addr() { return (int)current_thread_index._Ptr; }
 
-		size_t get_thread_count() { return threads.size(); }
+		size_t get_thread_count() const { return threads.size(); }
 	private:
 		void yield() {
 			if (current_thread_index == threads.begin())
