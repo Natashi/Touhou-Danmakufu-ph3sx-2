@@ -137,11 +137,7 @@ namespace gstd {
 		union {
 			struct {
 				union {
-#ifdef WIN32	//Just in case
-					uint32_t arg0;
-#else
-					uint64_t arg0;
-#endif
+					uintptr_t arg0;
 					script_block* block;
 				};
 				uint32_t arg1;
