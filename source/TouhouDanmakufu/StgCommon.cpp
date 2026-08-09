@@ -13,7 +13,10 @@ StgMoveObject::StgMoveObject(StgStageController* stageController) : StgObjectBas
 
 void StgMoveObject::Copy(StgMoveObject* src) {
 	// Copy object then re-parent target
-	auto clonePattern = [this](const StgMovePattern* srcPattern) {
+	auto clonePattern = [this](const StgMovePattern* srcPattern) -> unique_ptr<StgMovePattern> {
+		if (srcPattern == nullptr)
+			return {};
+		
 		auto cloned = srcPattern->Clone();
 
 		// Take ownership of pointer
