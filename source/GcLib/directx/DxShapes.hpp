@@ -64,7 +64,7 @@ namespace directx {
 	class DxPoint : public DxShapeBase {
 		D3DXVECTOR2 pos_;
 	public:
-		DxPoint() = default;
+		DxPoint() : pos_(0, 0) {}
 		DxPoint(float x, float y) : pos_(x, y) {}
 		
 		float GetX() const { return pos_.x; }
@@ -81,7 +81,7 @@ namespace directx {
 	}
 
 	class DxCircle : public DxPoint {
-		float r_;
+		float r_{};
 	public:
 		DxCircle() = default;
 		DxCircle(float x, float y, float r) :
@@ -98,7 +98,7 @@ namespace directx {
 	};
 	
 	class DxEllipse : public DxPoint {
-		float a_, b_;
+		float a_{}, b_{};
 	public:
 		DxEllipse() = default;
 		DxEllipse(float x, float y, float a, float b) :
@@ -117,7 +117,7 @@ namespace directx {
 	};
 
 	class DxLine : public DxShapeBase {
-		DxPoint p1_, p2_;
+		DxPoint p1_{}, p2_{};
 	public:
 		DxLine() = default;
 		DxLine(float x1, float y1, float x2, float y2)
@@ -141,7 +141,7 @@ namespace directx {
 	};
 	
 	class DxWidthLine : public DxLine {
-		float w_;
+		float w_{};
 	public:
 		DxWidthLine() = default;
 		DxWidthLine(float x1, float y1, float x2, float y2, float w) :
@@ -172,10 +172,12 @@ namespace directx {
 		size_t GetSide() const { return side_; }
 		void SetAngle(float a) { ang_ = a; }
 		float GetAngle() const { return ang_; }
+		
+		//DxRect<float> GetBounds() const override { return {}; }
 	};
 
 	class DxLine3D : public DxShapeBase {
-		std::array<D3DXVECTOR3, 2> vertex_;
+		std::array<D3DXVECTOR3, 2> vertex_{};
 	public:
 		DxLine3D() = default;
 		DxLine3D(const D3DXVECTOR3& p1, const D3DXVECTOR3& p2)
@@ -185,12 +187,12 @@ namespace directx {
 		D3DXVECTOR3& GetPosition1() { return vertex_[0]; }
 		D3DXVECTOR3& GetPosition2() { return vertex_[1]; }
 
-		DxRect<float> GetBounds() const override { return DxRect<float>(); }
+		DxRect<float> GetBounds() const override { return {}; }
 	};
 
 	class DxTriangle3D : public DxShapeBase {
-		std::array<D3DXVECTOR3, 3> vertex_;
-		D3DXVECTOR3 normal_;
+		std::array<D3DXVECTOR3, 3> vertex_{};
+		D3DXVECTOR3 normal_{};
 
 		void Compute() {
 			D3DXVECTOR3 lv[3];
@@ -232,6 +234,6 @@ namespace directx {
 			return abs(0.5f * D3DXVec3Length(&cross));
 		}
 
-		DxRect<float> GetBounds() const override { return DxRect<float>(); }
+		DxRect<float> GetBounds() const override { return {}; }
 	};
 }
