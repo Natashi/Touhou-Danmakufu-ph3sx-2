@@ -38,7 +38,8 @@ namespace directx {
 		};
 	protected:
 		TextureManager* manager_;
-		volatile std::atomic_bool ready_;
+
+		std::atomic_bool ready_{ false };
 		
 		Type type_;
 		size_t resourceSize_;

@@ -14,8 +14,8 @@ class StgEnemyBossSceneData;
 class StgEnemyManager : public FileManager::LoadThreadListener {
 private:
 	CriticalSection lock_;
-	std::atomic_bool bLoadThreadCancel_;
-	std::atomic_int countLoad_;
+	std::atomic_bool bLoadThreadCancel_{ false };
+	std::atomic_int countLoad_{ 0 };
 
 	StgStageController* stageController_;
 
@@ -188,7 +188,7 @@ public:
 class StgEnemyBossSceneData {
 	friend StgEnemyManager;
 private:
-	volatile bool bLoad_;
+	std::atomic_bool bLoad_{ false };
 
 	std::wstring path_;
 	weak_ptr<ManagedScript> ptrScript_;

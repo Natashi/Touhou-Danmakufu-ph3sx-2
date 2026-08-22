@@ -150,8 +150,6 @@ ImGuiBaseWindow::ImGuiBaseWindow() {
 
 	pIo_ = nullptr;
 	dpi_ = USER_DEFAULT_SCREEN_DPI;
-
-	bRendering_ = false;
 }
 ImGuiBaseWindow::~ImGuiBaseWindow() {
 	ImGui_ImplDX9_Shutdown();

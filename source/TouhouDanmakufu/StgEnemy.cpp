@@ -7,9 +7,6 @@
 //StgEnemyManager
 //*******************************************************************
 StgEnemyManager::StgEnemyManager(StgStageController* stageController) {
-	bLoadThreadCancel_ = false;
-	countLoad_ = 0;
-
 	stageController_ = stageController;
 
 	rcDeleteClip_ = DxRect<LONG>(-64, -64, 64, 64);

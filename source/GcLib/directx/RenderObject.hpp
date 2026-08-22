@@ -460,7 +460,8 @@ namespace directx {
 	protected:
 		std::wstring name_;
 		DxMeshManager* manager_;
-		volatile bool bLoad_;
+
+		std::atomic_bool bLoad_{ false };
 	public:
 		DxMeshData();
 		virtual ~DxMeshData();

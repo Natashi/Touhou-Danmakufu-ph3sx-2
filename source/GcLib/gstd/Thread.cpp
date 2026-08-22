@@ -68,8 +68,6 @@ DWORD Thread::Join(DWORD mills) {
 //CriticalSection
 //*******************************************************************
 CriticalSection::CriticalSection() {
-	idThread_ = 0;
-	countLock_ = 0;
 	::InitializeCriticalSection(&cs_);
 }
 CriticalSection::~CriticalSection() {

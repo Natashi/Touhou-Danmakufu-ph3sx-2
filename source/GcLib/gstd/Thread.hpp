@@ -38,8 +38,9 @@ namespace gstd {
 	//****************************************************************************
 	class CriticalSection {
 		CRITICAL_SECTION cs_;
-		volatile DWORD idThread_;
-		volatile int countLock_;
+	
+		std::atomic<DWORD> idThread_{ 0 };
+		std::atomic_int countLock_{ 0 };
 	public:
 		CriticalSection();
 		~CriticalSection();

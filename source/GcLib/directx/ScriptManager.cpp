@@ -12,9 +12,6 @@ std::atomic<int64_t> ScriptManager::idScript_ = 0;
 ScriptManager::ScriptManager() {
 	mainThreadID_ = GetCurrentThreadId();
 
-	bCancelLoad_ = false;
-	nActiveScriptLoad_ = 0;
-
 	bHasCloseScriptWork_ = false;
 
 	FileManager::GetBase()->AddLoadThreadListener(this);
@@ -406,13 +403,8 @@ ManagedScript::ManagedScript() {
 	_AddFunction(&managedScriptFunction);
 	_AddConstant(&managedScriptConstant);
 
-	bBeginLoad_ = false;
-	bLoad_ = false;
-
 	bEndScript_ = false;
 	bAutoDeleteObject_ = false;
-	bRunning_ = false;
-	bPaused_ = false;
 
 	runTime_ = 0;
 

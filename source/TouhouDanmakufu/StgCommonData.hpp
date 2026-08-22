@@ -14,7 +14,7 @@ public:
 	static constexpr size_t DATA_HASH = 0xabcdef69u;
 
 protected:
-	volatile size_t verifHash_;
+	std::atomic_size_t verifHash_{ 0 };
 
 	std::map<std::string, gstd::value> mapValue_;
 
