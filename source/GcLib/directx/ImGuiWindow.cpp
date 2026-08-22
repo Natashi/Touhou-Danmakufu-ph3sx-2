@@ -155,8 +155,10 @@ ImGuiBaseWindow::~ImGuiBaseWindow() {
 	ImGui_ImplDX9_Shutdown();
 	ImGui_ImplWin32_Shutdown();
 	ImGui::DestroyContext();
-
-	dxGraphics_->Release();
+	
+	if (dxGraphics_)
+		dxGraphics_->Release();
+	
 	::UnregisterClassW(winClassName_.c_str(), ::GetModuleHandleW(nullptr));
 }
 
@@ -271,7 +273,7 @@ void ImGuiBaseWindow::_Resize(float scale) {
 	wd *= scale;
 	ht *= scale;
 
-	::MoveWindow(hWnd_, rc.left, rc.left, wd, ht, true);
+	::MoveWindow(hWnd_, rc.left, rc.top, wd, ht, true);
 	MoveWindowCenter();
 
 	if (dxGraphics_) {
@@ -368,7 +370,7 @@ LRESULT ImGuiBaseWindow::_WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, L
 		if (dxGraphics_) {
 			if (dxGraphics_->GetDevice() != nullptr && wParam != SIZE_MINIMIZED) {
 				dxGraphics_->SetSize(LOWORD(lParam), HIWORD(lParam));
-				_ResetDevice();
+				dxGraphics_->ResetDevice();
 			}
 
 			// Immediately re-render after resizing action
