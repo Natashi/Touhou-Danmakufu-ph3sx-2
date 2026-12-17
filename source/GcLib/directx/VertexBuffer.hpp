@@ -76,7 +76,7 @@ namespace directx {
 	public:
 		VertexBuffer(IDirect3DDevice9* device, const std::string& name,
 			DWORD usage, D3DPOOL pool, size_t size, size_t stride, DWORD fvf);
-		virtual ~VertexBuffer() {}
+		virtual ~VertexBuffer() { Release(); }
 
 		virtual void Release() override;
 
@@ -94,7 +94,7 @@ namespace directx {
 	public:
 		IndexBuffer(IDirect3DDevice9* device, const std::string& name,
 			DWORD usage, D3DPOOL pool, size_t size, size_t stride, D3DFORMAT format);
-		virtual ~IndexBuffer() {}
+		virtual ~IndexBuffer() { Release(); }
 
 		virtual void Release() override;
 
