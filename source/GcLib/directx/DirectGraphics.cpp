@@ -267,7 +267,8 @@ bool DirectGraphics::Initialize(HWND hWnd, const DirectGraphicsConfig& config) {
 	return true;
 }
 void DirectGraphics::Release() {
-	bufferManager_->Release();
+	if (bufferManager_)
+		bufferManager_->Release();
 
 	DirectGraphicsBase::Release();
 }

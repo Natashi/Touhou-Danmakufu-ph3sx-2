@@ -3772,7 +3772,7 @@ gstd::value DxScript::Func_ObjShader_GetTexture(gstd::script_machine* machine, i
 			std::string name = StringUtility::ConvertWideToMulti(argv[1].as_string());
 
 			if (auto val = shader->GetTexture(name)) {
-				res = (*val)->GetName();
+				res = (*val) ? (*val)->GetName() : L"";
 			}
 		}
 	}
